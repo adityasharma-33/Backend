@@ -1,3 +1,4 @@
+name: "Customize-chaaki"
 services:
   postgres:
     image: postgres:16-alpine
@@ -5,7 +6,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: chaaki_user
-      POSTGRES_PASSWORD: aditya11#
+      POSTGRES_PASSWORD: aditysharma11#
       POSTGRES_DB: chaaki_db
     ports:
       - "5433:5432"
