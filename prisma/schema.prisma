@@ -48,6 +48,7 @@ model Session {
 
   refreshTokenHash String @unique
   expireAt DateTime
+  absoluteExpireAt  DateTime
   revokedAt DateTime?
 
   userAgent String?

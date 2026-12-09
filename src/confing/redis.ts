@@ -1,14 +1,14 @@
 // src/lib/redis.ts
-
+import env from './env'
 import { createClient } from "redis";
 
-const redis = createClient({
-    url: process.env.REDIS_URL,
+const redisClient = createClient({
+    url: env.REDIS_URL
 });
 
-redis.on("error", (err) => {
+redisClient.on("error", (err) => {
     console.error("Redis Client Error:", err);
 });
 
-export default redis;
+export default redisClient;
 

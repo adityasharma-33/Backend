@@ -22,18 +22,27 @@ export const generateRefreshToken = async(userId : string, email : string)=>{
 return new SignJWT({userId,email})
 .setProtectedHeader({alg:"HS256"})
 .setIssuedAt()
-.setExpirationTime("7d")
+.setExpirationTime("30d")
 .sign(refreshSecret)
 }
 
-// export const verifyToken = async (token: string) => {
-//   const { payload } = await jwtVerify(token, secret, {
-//     algorithms: ["HS256"],
-//   });
+export const verifyAccessToken = async (token: string) => {
+const {payload} = await jwtVerify(token,accessSecret,{algorithms : ['HS256']});
+if(!payload){
+  throw new Error("invalid accessToken")
+}
 
-//   return payload;
-// };
+  return payload;
+};
 
+export const verifyRefreshToken = async(token : string)=>{
+  const {payload} = await jwtVerify(token,accessSecret,{algorithms : ['HS256']});
+  if(!payload){
+    throw new Error("invalid refreshToken ")
+  }
+
+  return payload;
+}
 
 export const hashToken = (token: string) => {
   return createHash("sha256")
