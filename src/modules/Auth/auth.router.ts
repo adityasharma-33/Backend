@@ -7,5 +7,4 @@ const authRouter = express.Router()
 authRouter.post("/login", UserAuthentication)
 authRouter.post('/logout',authenticate,Logout)
 authRouter.post('/refrestoken',RefreshToken)
-authRouter.post('/profile',authenticate,);
-authRouter.post('/update/profile',authenticate,)
+export default authRouter;

@@ -1,14 +1,15 @@
 import { SignJWT, jwtVerify } from "jose";
 import { createHash } from "crypto";
 import { OAuth2Client } from "google-auth-library";
+import env from "../../confing/env";
 
-export const client = new OAuth2Client(process.env.GOOGLE_WEB_CLIENT_ID)
+export const client = new OAuth2Client(env.GOOGLE_WEB_CLIENT_ID)
 
 const accessSecret = new TextEncoder().encode(
-  process.env.JWT_SECRET!
+  env.ACCESS_TOKEN_SECRET ?? process.env.JWT_SECRET
 );
 const refreshSecret = new TextEncoder().encode(
-    process.env.REFRESH_TOKEN_SECRET
+    env.REFRESH_TOKEN_SECRET
 )
 
 export const generateAccessToken = async (userId: string,email : string) => {

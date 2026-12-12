@@ -1,5 +1,5 @@
 import { Request, Response,NextFunction } from "express";
-import { error } from "node:console";
+import { AppError } from "../utiles/AppError";
 
 const errorMiddleware = (
     err : Error,
@@ -10,10 +10,14 @@ const errorMiddleware = (
     if(res.headersSent){
         return next(err);
     }
+
+    const statusCode = err instanceof AppError ? err.statusCode : 500;
+    const message = err instanceof AppError ? err.message : "Internal server error";
+
     console.log(err);
-    return res.status(500).json({
+    return res.status(statusCode).json({
         success : false,
-        message : "Internal server error"
+        message
     })
 }
 export default errorMiddleware

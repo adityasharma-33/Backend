@@ -1,12 +1,11 @@
 
-import { email, string } from 'zod';
 import prisma from '../../confing/prisma';
 import logger from '../../lib/logger';
 import { verifyGoogleToken } from './google-auth.services'
 import { TokenPayload } from 'google-auth-library';
 import { generateAccessToken, generateRefreshToken,hashToken, verifyRefreshToken } from './auth.utils';
-import { NextFunction } from 'express';
 import redisClient from '../../confing/redis';
+import { AppError } from '../../utiles/AppError';
 
 
 
@@ -18,7 +17,7 @@ const googleUser = await verifyGoogleToken(idToken);
 
 const {userId,email}  = await findOrCreateUser(googleUser);
 const tokens = await generateTokenPair(userId,email)
-const session =await createSession(userId,await(tokens.refreshToken))
+await createSession(userId, tokens.refreshToken)
 
 const user = {
     userId,
@@ -90,11 +89,18 @@ if(!session){
 // --------------------------------------sub services---------------------------------------------------
 
 const findOrCreateUser = async(googleUser : TokenPayload)=>{
-      const existingAccount = await prisma.account.findUnique({
+  const providerAccountId = googleUser.sub;
+  const email = googleUser.email;
+
+  if(!providerAccountId || !email){
+    throw new AppError("Invalid Google account", 401);
+  }
+
+  const existingAccount = await prisma.account.findUnique({
     where: {
-      provider_providerAccountId: {
+      provider_provideAccountId: {
         provider: "google",
-        providerAccountId: googleUser.sub,
+        provideAccountId: providerAccountId,
       },
     },
     include: {
@@ -102,76 +108,66 @@ const findOrCreateUser = async(googleUser : TokenPayload)=>{
     },
   });
 
-  const result = await prisma.$transaction(async (tx)=>{
-    let user ;
+  const user = await prisma.$transaction(async (tx)=>{
     if(existingAccount){
-        user = existingAccount.user;
+        return existingAccount.user;
     }
-    else{
-        user = await tx.user.findUnique({
-            where : {
-                email : googleUser.email
-            }
-        })
-        if(!user){
-            user = await tx.user.create({
-                data : {
-                    name : googleUser.name,
-                    email : googleUser.email
-                }
-            })
-            await tx.account.create({
-            data : {
-                userId : user.id,
-                provider : "google",
-                providerAccountId : googleUser.sub
-            },
-        });
 
+    let existingUser = await tx.user.findUnique({
+        where : {
+            email
         }
-        logger.info(`user register successfully ${user.id}`);
+    });
+
+    if(!existingUser){
+        existingUser = await tx.user.create({
+            data : {
+                name : googleUser.name ?? email.split("@")[0],
+                email
+            }
+        });
     }
 
+    await tx.account.create({
+        data : {
+            userId : existingUser.id,
+            provider : "google",
+            provideAccountId : providerAccountId
+        },
+    });
 
-    // const accessToken = generateAccessToken(user.id,user.email);
-    // const refreshToken  = generateRefreshToken(user.id,user.email);
-    //     const session = await tx.session.create({
-    //   data: {
-    //     userId: user.id,
-    //     refreshTokenHash: hashToken(refreshToken),
-    //     expireAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-    //   },
-    // });
-    // return {user,accessToken,refreshToken,sessionid : session.id};
-
+    logger.info(`user register successfully ${existingUser.id}`);
+    return existingUser;
   })
  
 
  return {
-    userId : result.user.id,
-    email : result.user.email,
+    userId : user.id,
+    email : user.email,
  }
 
 }
 
 const generateTokenPair = async(userId : string, email : string)=>{
-const accessToken = generateAccessToken(userId,email);
-    const refreshToken  = generateRefreshToken(userId,email);
- const tokens = {
+    const [accessToken, refreshToken] = await Promise.all([
+        generateAccessToken(userId,email),
+        generateRefreshToken(userId,email),
+    ]);
+
+ return {
     accessToken,
     refreshToken
  }
- return tokens
 }
 
 const createSession = async(userId : string, refreshToken : string)=>{
+const sessionLifetime = 30 * 24 * 60 * 60 * 1000;
 const session = await prisma.session.create({
 data : {
     userId,
-    refreshToken : hashToken(refreshToken),
-    // expireAt : 
-    absoluteExpireAt : '30d'
-    
+    refreshTokenHash : hashToken(refreshToken),
+    expireAt : new Date(Date.now() + sessionLifetime),
+    absoluteExpireAt : new Date(Date.now() + sessionLifetime)
 }
 })
 return session;

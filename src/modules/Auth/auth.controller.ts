@@ -1,10 +1,24 @@
 import { Request,Response,NextFunction } from "express";
 import * as authService from './auth.services'
+import { email } from "zod";
+
 
 
 
 export const UserAuthentication = async(req: Request,res: Response,next:NextFunction)=>{
-const {googleId,userid,email} = await authService.authenticationWithGoogle(req.body.token);
+const {user,accessToken,refreshToken} = await authService.authenticationWithGoogle(req.body.token);
+res.status(200).json({
+    success : true,
+    message : "Login successfully",
+    data : {
+        accessToken,
+        refreshToken,
+        user : {
+            id : user.userId,
+            email : user.email
+        }
+    }
+})
 
 }
 
