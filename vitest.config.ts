@@ -5,6 +5,7 @@ export default defineConfig({
     environment: "node",
     setupFiles: ["./src/test/setup.ts"],
     clearMocks: true,
-    include: ["src/**/*.test.ts", "src/**/*.e2e.test.ts"],
+    restoreMocks : true,
+    include: ["src/**/*.test.ts"],
   },
 });
