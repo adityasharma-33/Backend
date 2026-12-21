@@ -65,3 +65,30 @@ model Session {
   @@index([expireAt])
 
 }
+
+
+
+model Cereal {
+    id String @id @default(uuid())
+    cereal_name String @db.VarChar(100)
+    image_url String?
+    varieites Varitey[]
+    createdAt DateTime @default(now())
+    updateAt DateTime @updatedAt
+}
+
+model Varitey {
+    id String @default(uuid())
+    varity_name String @db.VarChar(100)
+    image_url String?
+    quantity  Decimal @db.Decimal(10, 3)
+    cerealId String
+    cereal Cereal @relation(fields : [cerealId], references :[id],onDelete : Cascade)
+    createdAt DateTime @default(now())
+    updateAt DateTime @updatedAt
+
+    @@unique([varity_name])
+    @@index([cerealId])
+
+
+}

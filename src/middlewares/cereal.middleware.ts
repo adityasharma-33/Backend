@@ -1,0 +1,16 @@
+import { Request,Response, NextFunction } from "express"
+import { z } from 'zod'
+export const validate = (schema : z.ZodType)=>{
+    return (req :Request, res : Response, next : NextFunction)=>{
+        const result = schema.safeParse(req.body);
+        if(!result.success){
+            res.status(400).json({
+                success : false,
+                message : "Validation failed",
+                error : result.error.issues,
+            })
+        }
+        req.body = result.data;
+        next();
+    }
+}
