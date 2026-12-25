@@ -73,21 +73,24 @@ model Cereal {
     cereal_name String @db.VarChar(100)
     image_url String?
     varieites Varitey[]
+    isDeleted Boolean @default(false)
     createdAt DateTime @default(now())
     updateAt DateTime @updatedAt
 }
 
 model Varitey {
-    id String @default(uuid())
-    varity_name String @db.VarChar(100)
+    id String @id @default(uuid())
+    varitey_name String @db.VarChar(100)
     image_url String?
     quantity  Decimal @db.Decimal(10, 3)
+    description String @db.VarChar(200)
     cerealId String
     cereal Cereal @relation(fields : [cerealId], references :[id],onDelete : Cascade)
+    isDeleted Boolean @default(false)
     createdAt DateTime @default(now())
     updateAt DateTime @updatedAt
 
-    @@unique([varity_name])
+    @@unique([varitey_name])
     @@index([cerealId])
 
 
